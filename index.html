@@ -8,119 +8,163 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <link rel="stylesheet" href="estilos_cenis.css">
 </head>
 
 <body class="animar-entrada">
     <header class="header-cenis">
         <div class="brand-box">
-            <img src="logo_ismerely.png" alt="Ismerely Mi Estilo de Vida" class="logo-ismerely">
+            <img src="logo_ismerely.png" onerror="this.src='https://placehold.co/120x48/2b1926/ffffff?text=ISMERELY'"
+                alt="Ismerely Mi Estilo de Vida" class="logo-ismerely">
             <div>
                 <h1 class="text-xl md:text-2xl font-bold m-0">Reparador y Convertidor de Excel · CENIS</h1>
-                <p class="text-xs text-pink-100 m-0">Convierte archivos antiguos o desordenados al Machote Oficial 2027
-                    listo para importar</p>
+                <p class="text-xs text-pink-100 m-0">Normaliza almacenes, fechas, montos, elimina duplicados y prepara
+                    machotes 2027 o vales</p>
             </div>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+            <a href="vales.html" class="btn-verde px-3.5 py-2 uppercase no-underline">Módulo Vales</a>
+            <a href="administador.html" class="btn-rosa px-3.5 py-2 uppercase no-underline">Administrador</a>
         </div>
     </header>
 
     <div class="max-w-7xl mx-auto px-4 space-y-6 pb-12">
         <!-- PASO 1: CARGA Y CONFIGURACIÓN -->
         <div class="tarjeta-cenis">
-            <h2 class="text-lg font-bold mb-1">1. Cargar Archivo Excel a Corregir</h2>
-            <p class="text-xs text-slate-500 mb-4">Detecta automáticamente la fila de encabezados, corrige nombres de
-                almacenes, fechas, montos, subtotales y detecta duplicados.</p>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                 <div>
-                    <label class="block text-xs font-bold uppercase mb-1">Formato Destino (Machote)</label>
-                    <select id="convTipoFormato">
-                        <option value="cancelaciones">Machote de Cancelaciones (2027)</option>
-                        <option value="cambios">Machote de Cambios de Forma de Pago (2027)</option>
-                    </select>
+                    <h2 class="text-lg font-bold m-0">1. Cargar Archivo(s) Excel a Reparar</h2>
+                    <p class="text-xs text-slate-500 m-0">Detecta automáticamente encabezados, normaliza centros de
+                        distribución, corrige fechas y montos, y filtra subtotales o duplicados.</p>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase mb-1">Archivo Excel de Entrada (.xlsx /
-                        .xls)</label>
-                    <input type="file" id="convArchivoInput" accept=".xlsx,.xls,.csv" class="input-file-ismerely">
-                </div>
-                <button type="button" onclick="analizarYConvertirArchivo()"
-                    class="btn-rosa py-2.5 px-5 text-xs uppercase">
-                    Analizar y Corregir Excel
-                </button>
+                <span id="badgeModoActivo"
+                    class="text-xs font-extrabold px-3 py-1 rounded-full bg-[#fff5fa] text-[#e6007e] border border-pink-200">
+                    Modo: Machote Cancelaciones (2027)
+                </span>
             </div>
 
-            <div class="mt-4 flex flex-wrap gap-4 text-xs text-[#5a4352]">
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="chkOmitirDuplicados" checked class="accent-[#e6007e]">
-                    <span>Omitir filas con <strong>Núm. de venta duplicado</strong> al descargar</span>
-                </label>
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="chkValidarSupabase" checked class="accent-[#8cc63f]">
-                    <span>Verificar también si el <strong>Núm. de venta ya existe en Supabase</strong></span>
-                </label>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end mt-3">
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-bold uppercase mb-1">Formato Destino</label>
+                    <select id="convTipoFormato" onchange="onCambioFormatoConvertidor()">
+                        <option value="cancelaciones">Machote de Cancelaciones (2027)</option>
+                        <option value="cambios">Machote de Cambios de Forma de Pago (2027)</option>
+                        <option value="ventas">Machote de Ventas Diarias (2027)</option>
+                        <option value="vales">Formato de Vales (3 Equipos)</option>
+                    </select>
+                </div>
+
+                <div id="wrapEquipoVales" class="md:col-span-3 hidden">
+                    <label class="block text-xs font-bold uppercase mb-1">Equipo Destino Vales</label>
+                    <select id="convEquipoVales">
+                        <option value="Validación (Call Center y Experiencia)">Validación (Call Center y Experiencia)
+                        </option>
+                        <option value="Call Center">Call Center</option>
+                        <option value="Experiencia">Experiencia</option>
+                    </select>
+                </div>
+
+                <div id="wrapArchivoInput" class="md:col-span-5">
+                    <label class="block text-xs font-bold uppercase mb-1">Archivo(s) Excel / CSV</label>
+                    <input type="file" id="convArchivoInput" multiple accept=".xlsx,.xls,.csv"
+                        class="input-file-ismerely">
+                </div>
+
+                <div class="md:col-span-3">
+                    <button type="button" id="btnAnalizarExcel" onclick="analizarYConvertirArchivo()"
+                        class="btn-rosa w-full py-2.5 px-5 text-xs uppercase">
+                        Analizar y Corregir
+                    </button>
+                </div>
+            </div>
+
+            <div
+                class="mt-4 pt-3 border-t border-pink-100 flex flex-wrap items-center justify-between gap-4 text-xs text-[#5a4352]">
+                <div class="flex flex-wrap gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer font-semibold">
+                        <input type="checkbox" id="chkOmitirDuplicados" checked class="accent-[#e6007e]">
+                        <span>Omitir filas con <strong>folio / venta duplicado</strong> al exportar o subir</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer font-semibold">
+                        <input type="checkbox" id="chkValidarSupabase" checked class="accent-[#8cc63f]">
+                        <span>Verificar también si el <strong>folio ya existe en Supabase</strong></span>
+                    </label>
+                </div>
+                <span id="estadoConvertidor" class="font-bold text-[#7a5c70]">Listo para analizar archivos</span>
             </div>
         </div>
 
         <!-- PASO 2: RESUMEN DE DIAGNÓSTICO -->
         <div id="seccionDiagnostico" class="hidden space-y-6">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="tarjeta-cenis">
-                    <p class="text-xs text-slate-500 uppercase font-bold m-0">Filas Leídas</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                <div class="tarjeta-cenis p-4">
+                    <p class="text-[11px] text-slate-500 uppercase font-bold m-0">Filas Leídas</p>
                     <p id="statTotalLeidas" class="text-2xl font-black mt-1 mb-0">0</p>
                 </div>
-                <div class="tarjeta-cenis" style="border-left-color: var(--ismerely-verde);">
-                    <p class="text-xs text-slate-500 uppercase font-bold m-0">Listas para Exportar</p>
+                <div class="tarjeta-cenis p-4" style="border-left-color: var(--ismerely-verde);">
+                    <p class="text-[11px] text-slate-500 uppercase font-bold m-0">Listas para Exportar</p>
                     <p id="statValidas" class="text-2xl font-black text-[#6da325] mt-1 mb-0">0</p>
                 </div>
-                <div class="tarjeta-cenis" style="border-left-color: #f59e0b;">
-                    <p class="text-xs text-slate-500 uppercase font-bold m-0">Almacenes / Datos Corregidos</p>
+                <div class="tarjeta-cenis p-4" style="border-left-color: #f59e0b;">
+                    <p class="text-[11px] text-slate-500 uppercase font-bold m-0">Datos Corregidos</p>
                     <p id="statCorregidas" class="text-2xl font-black text-amber-600 mt-1 mb-0">0</p>
                 </div>
-                <div class="tarjeta-cenis" style="border-left-color: #e6007e;">
-                    <p class="text-xs text-slate-500 uppercase font-bold m-0">Duplicados Detectados</p>
+                <div class="tarjeta-cenis p-4" style="border-left-color: #e6007e;">
+                    <p class="text-[11px] text-slate-500 uppercase font-bold m-0">Duplicados</p>
                     <p id="statDuplicados" class="text-2xl font-black text-[#e6007e] mt-1 mb-0">0</p>
+                </div>
+                <div class="tarjeta-cenis p-4" style="border-left-color: var(--ismerely-oscuro);">
+                    <p class="text-[11px] text-slate-500 uppercase font-bold m-0">Monto Válido ($)</p>
+                    <p id="statMontoTotal" class="text-xl font-black text-[#2b1926] mt-1 mb-0">$0.00</p>
                 </div>
             </div>
 
-            <!-- BOTÓN DE DESCARGA -->
+            <!-- ACCIONES DE SALIDA -->
             <div class="tarjeta-cenis flex flex-wrap justify-between items-center gap-4"
                 style="border-left-color: var(--ismerely-verde);">
                 <div>
-                    <h3 class="text-base font-bold m-0">2. Descargar Excel Corregido (Formato Machote)</h3>
-                    <p id="textoDetalleExport" class="text-xs text-slate-500 m-0">El archivo generado incluye los
-                        encabezados oficiales en la fila 3.</p>
+                    <h3 class="text-base font-bold m-0">2. Exportar o Integrar Directamente</h3>
+                    <p id="textoDetalleExport" class="text-xs text-slate-500 m-0">Descarga el archivo en formato oficial
+                        o súbelo directamente a Supabase si tienes sesión activa.</p>
                 </div>
-                <button type="button" onclick="descargarExcelCorregido()"
-                    class="btn-verde px-6 py-3 text-xs uppercase tracking-wider">
-                    ⬇ Descargar Excel Listo (.xlsx)
-                </button>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="descargarExcelCorregido()"
+                        class="btn-verde px-5 py-2.5 text-xs uppercase tracking-wider">
+                        ⬇ Descargar Excel Listo (.xlsx)
+                    </button>
+                    <button type="button" id="btnSubirDirectoBD" onclick="subirDirectoASupabase()"
+                        class="btn-oscuro px-5 py-2.5 text-xs uppercase tracking-wider">
+                        ⬆ Subir a Supabase
+                    </button>
+                </div>
             </div>
 
             <!-- VISTA PREVIA DE RESULTADOS -->
             <div class="tarjeta-cenis">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                     <h3 class="text-base font-bold m-0">Vista Previa de Filas Procesadas</h3>
-                    <div class="flex items-center gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
                         <button type="button" onclick="filtrarPreview('todos')"
-                            class="btn-oscuro px-3 py-1">Todas</button>
+                            class="btn-oscuro px-3 py-1.5">Todas</button>
                         <button type="button" onclick="filtrarPreview('corregidas')"
-                            class="btn-verde px-3 py-1">Corregidas</button>
+                            class="btn-verde px-3 py-1.5">Corregidas</button>
                         <button type="button" onclick="filtrarPreview('duplicados')"
-                            class="btn-rosa px-3 py-1">Duplicados</button>
+                            class="btn-rosa px-3 py-1.5">Duplicados</button>
                     </div>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto max-h-[480px]">
                     <table class="tabla-ismerely text-xs">
                         <thead>
                             <tr>
                                 <th>Fila Orig.</th>
                                 <th>Estado</th>
                                 <th>Fecha</th>
-                                <th>Núm. Venta</th>
-                                <th>Almacén (Normalizado)</th>
+                                <th>Folio / Venta</th>
+                                <th>Almacén / Equipo</th>
                                 <th>Embajador</th>
                                 <th>Total</th>
-                                <th>Responsable</th>
+                                <th>Responsable / Correo</th>
                                 <th>Notas de Corrección</th>
                             </tr>
                         </thead>
@@ -132,11 +176,22 @@
     </div>
 
     <script src="config.js"></script>
+    <script src="ui_cenis.js"></script>
     <script>
         let filasProcesadasGlobal = [];
         let formatoActualGlobal = 'cancelaciones';
         let nombreOriginalGlobal = 'archivo';
         let filtroPreviewActual = 'todos';
+        let procesandoSubidaBD = false;
+
+        function escaparHtml(valor) {
+            return String(valor ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         function quitarAcentos(str) {
             return String(str || '')
@@ -145,6 +200,30 @@
                 .replace(/\s+/g, ' ')
                 .trim()
                 .toUpperCase();
+        }
+
+        function onCambioFormatoConvertidor() {
+            const fmt = document.getElementById('convTipoFormato').value;
+            const wrapEq = document.getElementById('wrapEquipoVales');
+            const wrapArch = document.getElementById('wrapArchivoInput');
+            const badge = document.getElementById('badgeModoActivo');
+
+            const etiquetas = {
+                cancelaciones: 'Machote Cancelaciones (2027)',
+                cambios: 'Machote Cambios de Forma de Pago (2027)',
+                ventas: 'Machote Ventas Diarias (2027)',
+                vales: 'Formato de Vales (3 Equipos)'
+            };
+
+            if (badge) badge.innerText = 'Modo: ' + (etiquetas[fmt] || fmt);
+
+            if (fmt === 'vales') {
+                wrapEq?.classList.remove('hidden');
+                if (wrapArch) wrapArch.className = 'md:col-span-2';
+            } else {
+                wrapEq?.classList.add('hidden');
+                if (wrapArch) wrapArch.className = 'md:col-span-5';
+            }
         }
 
         function limpiarFolioVenta(val) {
@@ -158,7 +237,7 @@
 
         function limpiarMontoAvanzado(val) {
             if (typeof val === 'number') {
-                return Number.isFinite(val) ? val : 0;
+                return Number.isFinite(val) ? Math.round(val * 100) / 100 : 0;
             }
             if (val === null || val === undefined) return 0;
 
@@ -179,7 +258,8 @@
 
             const num = parseFloat(sinSimbolos);
             if (!Number.isFinite(num)) return 0;
-            return esNegativoParentesis ? -Math.abs(num) : num;
+            const res = esNegativoParentesis ? -Math.abs(num) : num;
+            return Math.round(res * 100) / 100;
         }
 
         function esFilaResumenOSubtotal(numVenta, fechaRaw, filaCompletaTexto) {
@@ -235,46 +315,21 @@
 
         function normalizarAlmacen(centroRaw) {
             const raw = String(centroRaw || '').trim();
-            if (!raw) return { nombre: '', corregido: false, nota: 'Sin centro' };
+            if (!raw) return { nombre: '', pais: 'México', tipo_almacen: 'Nacional', corregido: false, nota: 'Sin centro' };
 
-            const norm = quitarAcentos(raw);
-            const todos = [
-                ...(CATALOGOS?.almacenes?.Nacional || []),
-                ...(CATALOGOS?.almacenes?.Extranjero || [])
-            ].filter(a => a.nombre);
-
-            let match = todos.find(a => quitarAcentos(a.nombre) === norm);
-            if (match) return { nombre: match.nombre, corregido: false, nota: '' };
-
-            const prefijo = norm.match(/^(\d{2,3})\b/);
-            if (prefijo) {
-                const code = prefijo[1];
-                match = todos.find(a => quitarAcentos(a.nombre).startsWith(code + '-') || quitarAcentos(a.nombre).startsWith(code + ' '));
-                if (match) {
-                    return {
-                        nombre: match.nombre,
-                        corregido: true,
-                        nota: `Almacén "${raw}" → "${match.nombre}"`
-                    };
-                }
+            if (typeof resolverAlmacenCenis === 'function') {
+                const res = resolverAlmacenCenis(raw);
+                const corregido = quitarAcentos(res.nombre) !== quitarAcentos(raw);
+                return {
+                    nombre: res.nombre,
+                    pais: res.pais || 'México',
+                    tipo_almacen: res.tipo_almacen || (res.pais && res.pais !== 'México' ? 'Extranjero' : 'Nacional'),
+                    corregido,
+                    nota: corregido ? `Almacén "${raw}" → "${res.nombre}"` : ''
+                };
             }
 
-            const sinCodigo = norm.replace(/^\d+\s*-?\s*/, '').trim();
-            if (sinCodigo.length >= 4) {
-                match = todos.find(a => {
-                    const catSinCodigo = quitarAcentos(a.nombre).replace(/^\d+\s*-?\s*/, '').trim();
-                    return catSinCodigo.includes(sinCodigo) || sinCodigo.includes(catSinCodigo);
-                });
-                if (match) {
-                    return {
-                        nombre: match.nombre,
-                        corregido: true,
-                        nota: `Almacén "${raw}" → "${match.nombre}"`
-                    };
-                }
-            }
-
-            return { nombre: raw, corregido: false, nota: 'Centro no en catálogo estándar' };
+            return { nombre: raw, pais: 'México', tipo_almacen: 'Nacional', corregido: false, nota: '' };
         }
 
         function normalizarFormaPago(fpRaw) {
@@ -293,7 +348,8 @@
 
             const palabrasClave = [
                 'FECHA', 'VENTA', 'MOSTRADOR', 'EMBAJADOR', 'DISTRIBUCION',
-                'ALMACEN', 'PAGO', 'MONTO', 'MOTIVO', 'RESPONSABLE', 'NOTA', 'SUSTITUCION'
+                'ALMACEN', 'PAGO', 'MONTO', 'MOTIVO', 'RESPONSABLE', 'NOTA',
+                'SUSTITUCION', 'VALE', 'SOLICITUD', 'FOLIO', 'CORREO', 'ASUNTO'
             ];
 
             let mejorFila = -1;
@@ -335,37 +391,55 @@
 
         async function analizarYConvertirArchivo() {
             const input = document.getElementById('convArchivoInput');
-            if (!input.files.length) return alert('Selecciona primero un archivo Excel.');
+            if (!input.files.length) return alert('Selecciona primero uno o varios archivos Excel.');
 
             formatoActualGlobal = document.getElementById('convTipoFormato').value;
             const validarSupabase = document.getElementById('chkValidarSupabase').checked;
-            const file = input.files[0];
-            nombreOriginalGlobal = file.name.replace(/\.[^.]+$/, '');
+            const files = Array.from(input.files);
+            nombreOriginalGlobal = files[0].name.replace(/\.[^.]+$/, '');
 
-            const buffer = await file.arrayBuffer();
-            const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+            const estadoEl = document.getElementById('estadoConvertidor');
+            estadoEl.innerText = 'Analizando y normalizando registros...';
 
             let filasCrudas = [];
-            for (const sh of workbook.SheetNames) {
-                const extraidas = extraerTablaDeHoja(workbook.Sheets[sh]);
-                if (extraidas.length > filasCrudas.length) {
-                    filasCrudas = extraidas;
+            for (const file of files) {
+                const buffer = await file.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+                for (const sh of workbook.SheetNames) {
+                    const extraidas = extraerTablaDeHoja(workbook.Sheets[sh]);
+                    filasCrudas.push(...extraidas);
                 }
             }
 
             if (!filasCrudas.length) {
-                alert('No se pudo detectar una tabla válida en el archivo.');
-                return;
+                estadoEl.innerText = 'No se detectaron tablas válidas.';
+                return alert('No se pudo detectar una tabla válida en los archivos seleccionados.');
             }
 
-            let ventasEnBD = new Set();
-            if (validarSupabase && formatoActualGlobal === 'cancelaciones' && window.supabaseClient) {
-                const { data } = await supabaseClient.from('cenis_cancelaciones').select('num_venta');
-                ventasEnBD = new Set((data || []).map(x => String(x.num_venta || '').trim()).filter(Boolean));
+            let foliosEnBD = new Set();
+            if (validarSupabase && window.supabaseClient) {
+                try {
+                    if (formatoActualGlobal === 'cancelaciones') {
+                        const { data } = await supabaseClient.from('cenis_cancelaciones').select('num_venta');
+                        foliosEnBD = new Set((data || []).map(x => String(x.num_venta || '').trim()).filter(Boolean));
+                    } else if (formatoActualGlobal === 'cambios') {
+                        const { data } = await supabaseClient.from('cenis_cambios_pago').select('num_venta');
+                        foliosEnBD = new Set((data || []).map(x => String(x.num_venta || '').trim()).filter(Boolean));
+                    } else if (formatoActualGlobal === 'ventas') {
+                        const { data } = await supabaseClient.from('cenis_ventas_diarias').select('num_venta');
+                        foliosEnBD = new Set((data || []).map(x => String(x.num_venta || '').trim()).filter(Boolean));
+                    } else if (formatoActualGlobal === 'vales') {
+                        const { data } = await supabaseClient.from('cenis_vales').select('codigo_vale, no_vale');
+                        foliosEnBD = new Set(
+                            (data || []).flatMap(x => [x.codigo_vale, x.no_vale]).map(v => quitarAcentos(v)).filter(Boolean)
+                        );
+                    }
+                } catch (_) { /* Ignora si no hay conexión */ }
             }
 
-            const ventasVistasEnArchivo = new Set();
+            const foliosVistosEnArchivo = new Set();
             const procesadas = [];
+            const equipoValesDefecto = document.getElementById('convEquipoVales')?.value || 'Validación (Call Center y Experiencia)';
 
             const getVal = (obj, ...cands) => {
                 for (const c of cands) {
@@ -378,6 +452,112 @@
             };
 
             for (const row of filasCrudas) {
+                if (formatoActualGlobal === 'vales') {
+                    const fechaRaw = getVal(row, 'FECHA', 'FECHA DE SOLICITUD', 'FECHA REGISTRO');
+                    const noVale = limpiarFolioVenta(getVal(row, 'NO. VALE', 'NO VALE', 'NUMERO DE VALE', 'NUM VALE', 'VALE'));
+                    const codigoVale = limpiarFolioVenta(getVal(row, 'CODIGO VALE', 'CODIGO DE VALE', 'CLAVE VALE', 'CODIGO') || noVale);
+                    const idEmbajador = String(getVal(row, 'ID EMBAJADOR', 'ID DE EMBAJADOR', 'CLAVE EMBAJADOR', 'ID') || '').trim();
+                    const nombreEmbajador = String(getVal(row, 'NOMBRE DEL EMBAJADOR', 'NOMBRE EMBAJADOR', 'EMBAJADOR', 'CLIENTE') || '').trim();
+                    const correoEnvio = String(getVal(row, 'CORREO DE ENVIO', 'CORREO', 'CORREO EMBAJADOR', 'EMAIL') || '').trim();
+                    const monto = limpiarMontoAvanzado(getVal(row, '$$ VALE', 'MONTO', 'IMPORTE', 'VALOR', 'SALDO A FAVOR', 'TOTAL'));
+
+                    if ((!codigoVale && !noVale && !idEmbajador && !nombreEmbajador && monto === 0) ||
+                        esFilaResumenOSubtotal(codigoVale, fechaRaw, Object.values(row).join(' '))) {
+                        continue;
+                    }
+
+                    const notas = [];
+                    const fechaISO = excelDateToISO(fechaRaw);
+                    if (String(fechaRaw).trim() !== fechaISO) notas.push('Fecha normalizada');
+                    if (monto < 0) notas.push('Monto negativo detectado');
+
+                    const areaRaw = String(getVal(row, 'AREA / EQUIPO', 'AREA', 'EQUIPO', 'AREA ORIGEN') || '').trim();
+                    const equipoFinal = areaRaw && typeof normalizarAreaVale === 'function'
+                        ? normalizarAreaVale(areaRaw)
+                        : equipoValesDefecto;
+
+                    const tipoSol = String(getVal(row, 'TIPO DE SOLICITUD', 'TIPO SOLICITUD', 'TIPO') || '').trim();
+                    const entrega = String(getVal(row, 'ENTREGA DE VALE', 'ENTREGA', 'MEDIO DE ENTREGA') || '').trim();
+                    const tel = String(getVal(row, 'TELEFONO QUE SOLICITA', 'TELEFONO SOLICITA', 'TELEFONO', 'TEL') || '').trim();
+                    const asunto = String(getVal(row, 'ASUNTO', 'ASUNTO CORREO', 'MOTIVO ASUNTO') || '').trim()
+                        || (equipoFinal === 'Experiencia' ? 'NOTIFICACIÓN DE VALE · EXPERIENCIA' : 'NOTIFICACIÓN DE VALE DISPONIBLE - ISMERELY');
+                    const ccSol = String(getVal(row, 'CALL CENTER QUE SOLICITA', 'CALL CENTER SOLICITA', 'SOLICITA') || '').trim();
+                    const ccAti = String(getVal(row, 'CALL CENTER QUE ATIENDE', 'CALL CENTER ATIENDE', 'ATIENDE') || '').trim();
+                    const fResRaw = getVal(row, 'FECHA DE RESOLUCION', 'FECHA RESOLUCION', 'RESOLUCION');
+                    const fResISO = fResRaw ? excelDateToISO(fResRaw) : null;
+                    const facApl = String(getVal(row, 'FACTURA QUE SE APLICA', 'FACTURA APLICADA', 'FACTURA APLICA') || '').trim();
+                    const facUso = String(getVal(row, 'FACTURA EN QUE SE USO', 'FACTURA USADA', 'FACTURA USO') || '').trim();
+                    const comp = String(getVal(row, 'COMPROBANTE', 'COMPROBANTE DE PAGO') || '').trim();
+                    const folSol = String(getVal(row, 'FOLIO DE SOLICITUD DE VALE', 'FOLIO SOLICITUD VALE', 'FOLIO SOLICITUD') || '').trim();
+                    const bOrig = String(getVal(row, 'BANCO DE ORIGEN', 'BANCO ORIGEN') || '').trim();
+                    const bDest = String(getVal(row, 'BANCO DESTINO', 'BANCO DE DESTINO') || '').trim();
+                    const folMov = String(getVal(row, 'FOLIO DE MOVIMIENTO', 'FOLIO MOVIMIENTO', 'REFERENCIA') || '').trim();
+                    const obs = String(getVal(row, 'OBSERVACIONES', 'OBSERVACION', 'NOTAS', 'COMENTARIOS') || '').trim();
+
+                    const claveNorm = quitarAcentos(codigoVale || noVale);
+                    let duplicado = false;
+                    if (claveNorm) {
+                        if (foliosEnBD.has(claveNorm)) {
+                            duplicado = true;
+                            notas.push('Vale ya existe en Supabase');
+                        } else if (foliosVistosEnArchivo.has(claveNorm)) {
+                            duplicado = true;
+                            notas.push('Vale repetido en el Excel');
+                        }
+                        foliosVistosEnArchivo.add(claveNorm);
+                    } else {
+                        notas.push('Sin código de vale');
+                    }
+
+                    procesadas.push({
+                        filaOrigen: row._filaOrigen,
+                        duplicado,
+                        corregido: notas.length > 0,
+                        notas,
+                        fecha: fechaISO,
+                        numVenta: codigoVale || noVale,
+                        almacen: equipoFinal,
+                        embajador: nombreEmbajador || idEmbajador,
+                        total: Math.max(0, monto),
+                        responsable: correoEnvio || 'Sin correo',
+                        payloadBD: {
+                            fecha: fechaISO,
+                            area_origen: equipoFinal,
+                            tipo_solicitud: tipoSol,
+                            entrega_vale: entrega,
+                            no_vale: noVale || codigoVale,
+                            codigo_vale: codigoVale || noVale,
+                            id_embajador: idEmbajador,
+                            nombre_embajador: nombreEmbajador,
+                            correo_envio: correoEnvio,
+                            telefono_solicita: tel,
+                            asunto,
+                            call_center_solicita: ccSol,
+                            call_center_atiende: ccAti,
+                            fecha_resolucion: fResISO,
+                            factura_aplicada: facApl,
+                            factura_usada: facUso,
+                            comprobante: comp,
+                            folio_solicitud: folSol,
+                            banco_origen: bOrig,
+                            banco_destino: bDest,
+                            folio_movimiento: folMov,
+                            monto: Math.max(0, monto),
+                            observaciones: obs,
+                            estatus: 'PENDIENTE_VALIDACION',
+                            notificado: false
+                        },
+                        filaMachote: [
+                            fechaISO, equipoFinal, tipoSol, entrega, noVale || codigoVale,
+                            codigoVale || noVale, idEmbajador, nombreEmbajador, correoEnvio,
+                            tel, asunto, ccSol, ccAti, fResISO || '', facApl, facUso,
+                            comp, folSol, bOrig, bDest, folMov, Math.max(0, monto), obs
+                        ]
+                    });
+                    continue;
+                }
+
+                // FORMATOS OPERATIVOS (CANCELACIONES, CAMBIOS DE PAGO, VENTAS DIARIAS)
                 const numVenta = limpiarFolioVenta(getVal(row, 'NUM DE VENTA', 'NUMERO DE VENTA', 'NO DE VENTA', 'FOLIO', 'VENTA'));
                 const fechaRaw = getVal(row, 'FECHA', 'FECHA REGISTRO', 'FECHA DE VENTA');
 
@@ -402,24 +582,24 @@
 
                 let duplicado = false;
                 if (numVenta) {
-                    if (ventasEnBD.has(numVenta)) {
+                    if (foliosEnBD.has(numVenta)) {
                         duplicado = true;
                         notas.push('Ya existe en Supabase');
-                    } else if (ventasVistasEnArchivo.has(numVenta)) {
+                    } else if (foliosVistosEnArchivo.has(numVenta)) {
                         duplicado = true;
                         notas.push('Repetido dentro del Excel');
                     }
-                    ventasVistasEnArchivo.add(numVenta);
+                    foliosVistosEnArchivo.add(numVenta);
                 } else {
                     notas.push('Falta Núm. de venta');
                 }
 
                 if (formatoActualGlobal === 'cancelaciones') {
                     const fp1 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 1', 'FORMA DE PAGO NO. 1', 'PAGO 1'));
-                    const m1 = limpiarMontoAvanzado(getVal(row, 'MONTO 1', 'MONTO DE PAGO NO. 1', 'IMPORTE 1'));
+                    const m1 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO 1', 'MONTO DE PAGO NO. 1', 'IMPORTE 1')));
                     const fp2 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 2', 'FORMA DE PAGO NO. 2', 'PAGO 2'));
-                    const m2 = limpiarMontoAvanzado(getVal(row, 'MONTO 2', 'MONTO DE PAGO NO. 2', 'IMPORTE 2'));
-                    const total = m1 + m2;
+                    const m2 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO 2', 'MONTO DE PAGO NO. 2', 'IMPORTE 2')));
+                    const total = Math.round((m1 + m2) * 100) / 100;
                     const motivo = String(getVal(row, 'MOTIVO DE LA CANCELACION', 'MOTIVO CANCELACION', 'MOTIVO') || 'ERROR DE SISTEMA').trim().toUpperCase();
                     const sustitucion = String(getVal(row, 'SUSTITUCION', 'SUSTITUCION DE LA NOTA') || '').trim();
 
@@ -434,39 +614,47 @@
                         embajador: nombreEmbajador,
                         total,
                         responsable,
-                        filaMachote: [
-                            fechaISO,
-                            usuarioMostrador,
-                            numVenta,
-                            idEmbajador,
-                            nombreEmbajador,
-                            almInfo.nombre,
-                            fp1,
-                            m1,
-                            fp2,
-                            m2,
+                        payloadBD: {
+                            fecha: fechaISO,
+                            fecha_registro_manual: fechaISO,
+                            usuario_mostrador: usuarioMostrador,
+                            num_venta: numVenta,
+                            id_embajador: idEmbajador,
+                            nombre_embajador: nombreEmbajador,
+                            tipo_almacen: almInfo.tipo_almacen,
+                            pais: almInfo.pais,
+                            centro_distribucion: almInfo.nombre,
+                            forma_pago_1: fp1 || null,
+                            monto_1: m1,
+                            forma_pago_2: fp2 || null,
+                            monto_2: m2,
                             total,
-                            motivo,
+                            motivo_cancelacion: motivo,
                             sustitucion,
                             responsable
+                        },
+                        filaMachote: [
+                            fechaISO, usuarioMostrador, numVenta, idEmbajador,
+                            nombreEmbajador, fp1, m1, fp2, m2, motivo,
+                            sustitucion, responsable, almInfo.nombre
                         ]
                     });
-                } else {
+                } else if (formatoActualGlobal === 'cambios') {
                     const fpc1 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 1 (CORREGIDO)', 'PAGO CORREGIDO 1'));
-                    const mc1 = limpiarMontoAvanzado(getVal(row, 'MONTO CORREGIDO 1'));
+                    const mc1 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO CORREGIDO 1')));
                     const fpc2 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 2 (CORREGIDO)', 'PAGO CORREGIDO 2'));
-                    const mc2 = limpiarMontoAvanzado(getVal(row, 'MONTO CORREGIDO 2'));
+                    const mc2 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO CORREGIDO 2')));
                     const fpc3 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 3 (CORREGIDO)', 'PAGO CORREGIDO 3'));
-                    const mc3 = limpiarMontoAvanzado(getVal(row, 'MONTO CORREGIDO 3'));
+                    const mc3 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO CORREGIDO 3')));
 
                     const fpa1 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 1 (ANTERIOR)', 'PAGO ANTERIOR 1'));
-                    const ma1 = limpiarMontoAvanzado(getVal(row, 'MONTO ANTERIOR 1'));
+                    const ma1 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO ANTERIOR 1')));
                     const fpa2 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 2 (ANTERIOR)', 'PAGO ANTERIOR 2'));
-                    const ma2 = limpiarMontoAvanzado(getVal(row, 'MONTO ANTERIOR 2'));
+                    const ma2 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO ANTERIOR 2')));
                     const fpa3 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 3 (ANTERIOR)', 'PAGO ANTERIOR 3'));
-                    const ma3 = limpiarMontoAvanzado(getVal(row, 'MONTO ANTERIOR 3'));
+                    const ma3 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO ANTERIOR 3')));
 
-                    const total = mc1 + mc2 + mc3;
+                    const total = Math.round((mc1 + mc2 + mc3) * 100) / 100;
                     const desc = String(getVal(row, 'DESCRIPCION DE LA NOTA', 'DESCRIPCION NOTA', 'DESCRIPCION') || '').trim();
 
                     procesadas.push({
@@ -480,18 +668,80 @@
                         embajador: nombreEmbajador,
                         total,
                         responsable,
-                        filaMachote: [
-                            fechaISO,
-                            usuarioMostrador,
-                            numVenta,
-                            idEmbajador,
-                            nombreEmbajador,
-                            almInfo.nombre,
-                            fpc1, mc1, fpc2, mc2, fpc3, mc3,
-                            fpa1, ma1, fpa2, ma2, fpa3, ma3,
+                        payloadBD: {
+                            fecha: fechaISO,
+                            fecha_registro_manual: fechaISO,
+                            usuario_mostrador: usuarioMostrador,
+                            num_venta: numVenta,
+                            id_embajador: idEmbajador,
+                            nombre_embajador: nombreEmbajador,
+                            tipo_almacen: almInfo.tipo_almacen,
+                            pais: almInfo.pais,
+                            centro_distribucion: almInfo.nombre,
+                            forma_pago_corr_1: fpc1 || null,
+                            monto_corr_1: mc1,
+                            forma_pago_corr_2: fpc2 || null,
+                            monto_corr_2: mc2,
+                            forma_pago_corr_3: fpc3 || null,
+                            monto_corr_3: mc3,
+                            forma_pago_ant_1: fpa1 || null,
+                            monto_ant_1: ma1,
+                            forma_pago_ant_2: fpa2 || null,
+                            monto_ant_2: ma2,
+                            forma_pago_ant_3: fpa3 || null,
+                            monto_ant_3: ma3,
                             total,
-                            desc,
+                            descripcion_nota: desc,
                             responsable
+                        },
+                        filaMachote: [
+                            fechaISO, usuarioMostrador, numVenta, idEmbajador,
+                            nombreEmbajador, fpc1, mc1, fpc2, mc2, fpc3, mc3,
+                            fpa1, ma1, fpa2, ma2, fpa3, ma3, desc, responsable, almInfo.nombre
+                        ]
+                    });
+                } else if (formatoActualGlobal === 'ventas') {
+                    const fp1 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 1', 'PAGO 1'));
+                    const m1 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO 1', 'IMPORTE 1')));
+                    const fp2 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 2', 'PAGO 2'));
+                    const m2 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO 2', 'IMPORTE 2')));
+                    const fp3 = normalizarFormaPago(getVal(row, 'FORMA DE PAGO 3', 'PAGO 3'));
+                    const m3 = Math.max(0, limpiarMontoAvanzado(getVal(row, 'MONTO 3', 'IMPORTE 3')));
+                    const total = Math.round((m1 + m2 + m3) * 100) / 100;
+                    const obs = String(getVal(row, 'OBSERVACIONES', 'DESCRIPCION DE LA NOTA', 'NOTAS') || '').trim();
+
+                    procesadas.push({
+                        filaOrigen: row._filaOrigen,
+                        duplicado,
+                        corregido: notas.length > 0,
+                        notas,
+                        fecha: fechaISO,
+                        numVenta,
+                        almacen: almInfo.nombre,
+                        embajador: '-',
+                        total,
+                        responsable,
+                        payloadBD: {
+                            fecha: fechaISO,
+                            fecha_registro_manual: fechaISO,
+                            usuario_mostrador: usuarioMostrador,
+                            num_venta: numVenta,
+                            tipo_almacen: almInfo.tipo_almacen,
+                            pais: almInfo.pais,
+                            centro_distribucion: almInfo.nombre,
+                            forma_pago_1: fp1 || null,
+                            monto_1: m1,
+                            forma_pago_2: fp2 || null,
+                            monto_2: m2,
+                            forma_pago_3: fp3 || null,
+                            monto_3: m3,
+                            total,
+                            observaciones: obs,
+                            responsable
+                        },
+                        filaMachote: [
+                            fechaISO, usuarioMostrador, numVenta, fp1, m1, fp2, m2, fp3, m3,
+                            total, obs, responsable, almInfo.nombre
                         ]
                     });
                 }
@@ -499,6 +749,7 @@
 
             filasProcesadasGlobal = procesadas;
             filtroPreviewActual = 'todos';
+            estadoEl.innerText = `Análisis completado: ${procesadas.length} filas detectadas.`;
             renderDiagnostico();
         }
 
@@ -511,12 +762,14 @@
             const total = filasProcesadasGlobal.length;
             const duplicados = filasProcesadasGlobal.filter(f => f.duplicado).length;
             const corregidas = filasProcesadasGlobal.filter(f => f.corregido && !f.duplicado).length;
-            const validas = total - duplicados;
+            const validasList = filasProcesadasGlobal.filter(f => !f.duplicado);
+            const sumaMonto = validasList.reduce((s, f) => s + (Number(f.total) || 0), 0);
 
             document.getElementById('statTotalLeidas').innerText = total;
-            document.getElementById('statValidas').innerText = validas;
+            document.getElementById('statValidas').innerText = validasList.length;
             document.getElementById('statCorregidas').innerText = corregidas;
             document.getElementById('statDuplicados').innerText = duplicados;
+            document.getElementById('statMontoTotal').innerText = `$${sumaMonto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
             document.getElementById('seccionDiagnostico').classList.remove('hidden');
 
             let listaMostrar = filasProcesadasGlobal;
@@ -527,7 +780,12 @@
             }
 
             const tbody = document.getElementById('tablaPreviewBody');
-            tbody.innerHTML = listaMostrar.slice(0, 150).map(item => {
+            if (!listaMostrar.length) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center text-slate-400 py-4">No hay filas para mostrar en este filtro.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = listaMostrar.slice(0, 200).map(item => {
                 let badge = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Lista</span>';
                 if (item.duplicado) {
                     badge = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">Duplicado</span>';
@@ -537,21 +795,21 @@
 
                 return `
                     <tr>
-                        <td class="text-slate-400">#${item.filaOrigen}</td>
+                        <td class="text-slate-400">#${escaparHtml(item.filaOrigen)}</td>
                         <td>${badge}</td>
-                        <td>${item.fecha}</td>
-                        <td class="font-bold">${item.numVenta || '-'}</td>
-                        <td>${item.almacen || '-'}</td>
-                        <td>${item.embajador || '-'}</td>
-                        <td><span class="badge-monto">$${item.total.toFixed(2)}</span></td>
-                        <td>${item.responsable}</td>
-                        <td class="text-slate-600">${item.notas.join(' · ') || 'Sin cambios'}</td>
+                        <td class="whitespace-nowrap">${escaparHtml(item.fecha)}</td>
+                        <td class="font-bold">${escaparHtml(item.numVenta || '-')}</td>
+                        <td>${escaparHtml(item.almacen || '-')}</td>
+                        <td>${escaparHtml(item.embajador || '-')}</td>
+                        <td><span class="badge-monto">$${Number(item.total || 0).toFixed(2)}</span></td>
+                        <td>${escaparHtml(item.responsable)}</td>
+                        <td class="text-slate-600">${escaparHtml(item.notas.join(' · ') || 'Sin cambios')}</td>
                     </tr>
                 `;
             }).join('');
         }
 
-        function descargarExcelCorregido() {
+        async function descargarExcelCorregido() {
             if (!filasProcesadasGlobal.length) return alert('Primero analiza un archivo Excel.');
 
             const omitirDup = document.getElementById('chkOmitirDuplicados').checked;
@@ -563,43 +821,148 @@
                 return alert('No quedaron filas disponibles para exportar.');
             }
 
-            const esCancel = formatoActualGlobal === 'cancelaciones';
-            const tituloBanner = esCancel
-                ? 'ADMINISTRACIÓN DE CENIS\nFORMATO DE CANCELACIONES'
-                : 'ADMINISTRACIÓN DE CENIS\nFORMATO DE CAMBIOS DE FORMA DE PAGO';
+            const workbook = new ExcelJS.Workbook();
+            const ws = workbook.addWorksheet('MACHOTE');
 
-            const headers = esCancel
-                ? [
+            const banners = {
+                cancelaciones: 'ADMINISTRACIÓN DE CENIS · FORMATO DE CANCELACIONES (2027)',
+                cambios: 'ADMINISTRACIÓN DE CENIS · FORMATO DE CAMBIOS DE FORMA DE PAGO (2027)',
+                ventas: 'ADMINISTRACIÓN DE CENIS · FORMATO DE VENTAS DIARIAS (2027)',
+                vales: 'ADMINISTRACIÓN DE CENIS · FORMATO DE VALES (3 EQUIPOS)'
+            };
+
+            const headersMap = {
+                cancelaciones: [
                     'Fecha', 'Usuario de mostrador', 'Núm de venta', 'ID de embajador',
-                    'Nombre del embajador', 'Centro de distribución', 'Forma de pago 1',
-                    'Monto 1', 'Forma de pago 2', 'Monto 2', 'Total',
-                    'Motivo de la cancelación', 'Sustitución', 'Responsable'
+                    'Nombre del embajador', 'Forma de pago 1', 'Monto 1', 'Forma de pago 2',
+                    'Monto 2', 'Motivo de la cancelación', 'Sustitución', 'Responsable',
+                    'Centro de distribución'
+                ],
+                cambios: [
+                    'Fecha', 'Usuario de mostrador', 'Núm de venta', 'ID de embajador',
+                    'Nombre del embajador', 'Forma de pago 1\n(corregido)', 'Monto corregido 1',
+                    'Forma de pago 2\n(corregido)', 'Monto corregido 2', 'Forma de pago 3\n(corregido)',
+                    'Monto corregido 3', 'Forma de pago 1\n(anterior)', 'Monto anterior 1',
+                    'Forma de pago 2\n(anterior)', 'Monto anterior 2', 'Forma de pago 3\n(anterior)',
+                    'Monto anterior 3', 'Descripción de la nota', 'Responsable', 'Centro de distribución'
+                ],
+                ventas: [
+                    'Fecha', 'Usuario de mostrador', 'Núm de venta', 'Forma de pago 1',
+                    'Monto 1', 'Forma de pago 2', 'Monto 2', 'Forma de pago 3',
+                    'Monto 3', 'Total', 'Observaciones', 'Responsable', 'Centro de distribución'
+                ],
+                vales: [
+                    'Fecha', 'Área / Equipo', 'Tipo de Solicitud', 'Entrega de Vale', 'No. Vale',
+                    'Código Vale', 'ID Embajador', 'Nombre del Embajador', 'Correo de Envío',
+                    'Teléfono Solicita', 'Asunto', 'Call Center Solicita', 'Call Center Atiende',
+                    'Fecha Resolución', 'Factura Aplicada', 'Factura Usada', 'Comprobante',
+                    'Folio Solicitud Vale', 'Banco Origen', 'Banco Destino', 'Folio Movimiento',
+                    'Monto', 'Observaciones'
                 ]
-                : [
-                    'Fecha', 'Usuario de mostrador', 'Núm de venta', 'ID de embajador',
-                    'Nombre del embajador', 'Centro de distribución',
-                    'Forma de pago 1\n(corregido)', 'Monto corregido 1',
-                    'Forma de pago 2\n(corregido)', 'Monto corregido 2',
-                    'Forma de pago 3\n(corregido)', 'Monto corregido 3',
-                    'Forma de pago 1\n(anterior)', 'Monto anterior 1',
-                    'Forma de pago 2\n(anterior)', 'Monto anterior 2',
-                    'Forma de pago 3\n(anterior)', 'Monto anterior 3',
-                    'Total', 'Descripción de la nota', 'Responsable'
-                ];
+            };
 
-            const hojaAOA = [
-                ['', '', '', '', tituloBanner, `FECHA DE ELABORACIÓN:\n${new Date().toLocaleDateString('es-MX')}`],
-                [],
-                headers,
-                ...filasFinales
-            ];
+            const headers = headersMap[formatoActualGlobal] || headersMap.cancelaciones;
 
-            const ws = XLSX.utils.aoa_to_sheet(hojaAOA);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'MACHOTE');
+            ws.addRow([banners[formatoActualGlobal] || 'FORMATO CENIS', '', `Elaborado: ${new Date().toLocaleDateString('es-MX')}`]);
+            ws.getRow(1).font = { bold: true, size: 12, color: { argb: 'FF2B1926' } };
+            ws.addRow([]);
 
-            const outName = `${nombreOriginalGlobal}_CORREGIDO_MACHOTE.xlsx`;
-            XLSX.writeFile(wb, outName);
+            const headerRow = ws.addRow(headers);
+            headerRow.eachCell(c => {
+                c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6007E' } };
+                c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            });
+            headerRow.height = 28;
+
+            filasFinales.forEach((fila, idx) => {
+                const r = ws.addRow(fila);
+                if (idx % 2 === 1) {
+                    r.eachCell(c => {
+                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF5FA' } };
+                    });
+                }
+            });
+
+            ws.columns.forEach(col => { col.width = 20; });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${nombreOriginalGlobal}_CORREGIDO_${formatoActualGlobal.toUpperCase()}.xlsx`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function subirDirectoASupabase() {
+            if (procesandoSubidaBD) return;
+            if (!filasProcesadasGlobal.length) return alert('Primero analiza un archivo Excel.');
+
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const emailUsuario = session?.user?.email;
+            if (!emailUsuario) {
+                return alert('Inicia sesión primero en el Panel de Administración o en Vales para subir directamente a la base de datos.');
+            }
+
+            const omitirDup = document.getElementById('chkOmitirDuplicados').checked;
+            const candidatas = filasProcesadasGlobal.filter(f => !(omitirDup && f.duplicado));
+            if (!candidatas.length) {
+                return alert('No quedaron registros nuevos válidos para subir.');
+            }
+
+            const tablaMap = {
+                cancelaciones: 'cenis_cancelaciones',
+                cambios: 'cenis_cambios_pago',
+                ventas: 'cenis_ventas_diarias',
+                vales: 'cenis_vales'
+            };
+            const tablaDestino = tablaMap[formatoActualGlobal];
+
+            const ok = await cenisConfirm(
+                `¿Integrar ${candidatas.length} registro(s) limpios directamente a la tabla "${tablaDestino}"?`,
+                'Subir a Supabase'
+            );
+            if (!ok) return;
+
+            procesandoSubidaBD = true;
+            const btn = document.getElementById('btnSubirDirectoBD');
+            btn.disabled = true;
+            btn.innerText = 'Subiendo...';
+
+            try {
+                const ahoraIso = new Date().toISOString();
+                let folioVale = formatoActualGlobal === 'vales' && typeof obtenerSiguienteFolioSistemaVale === 'function'
+                    ? await obtenerSiguienteFolioSistemaVale()
+                    : 1;
+
+                const payloads = candidatas.map(item => {
+                    const base = {
+                        ...item.payloadBD,
+                        fecha_registro_servidor: ahoraIso,
+                        registrado_por: emailUsuario
+                    };
+                    if (formatoActualGlobal === 'vales') {
+                        base.folio_sistema = folioVale++;
+                    }
+                    return base;
+                });
+
+                for (let i = 0; i < payloads.length; i += 100) {
+                    const lote = payloads.slice(i, i + 100);
+                    const { error } = await supabaseClient.from(tablaDestino).insert(lote);
+                    if (error) {
+                        return alert('Error al insertar lote en Supabase: ' + error.message);
+                    }
+                }
+
+                alert(`¡Éxito! Se integraron ${payloads.length} registros limpios en ${tablaDestino}.`);
+            } finally {
+                procesandoSubidaBD = false;
+                btn.disabled = false;
+                btn.innerText = '⬆ Subir a Supabase';
+            }
         }
     </script>
 </body>
